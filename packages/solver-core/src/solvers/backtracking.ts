@@ -7,6 +7,7 @@ import {
     CSPVariable,
     DigitMapping,
     Solution,
+    SearchTraceNode,
 } from '@cryptarithmetic/shared';
 import { checkSolution } from '../constraint-builder';
 import { forwardCheck } from './ac3';
@@ -16,6 +17,8 @@ interface BacktrackingStats {
     nodesExplored: number;
     backtracks: number;
 }
+
+const MAX_TRACE_NODES = 120;
 
 /**
  * Solves a cryptarithmetic puzzle using backtracking search with:
@@ -28,19 +31,66 @@ interface BacktrackingStats {
  * @param puzzle - The parsed puzzle AST
  * @param variables - CSP variables with domains
  * @param maxSolutions - Stop after finding this many solutions
+ * @param captureTrace - Whether to capture search tree trace nodes
  */
 export function solveBacktracking(
     puzzle: PuzzleAST,
     variables: CSPVariable[],
-    maxSolutions: number = 1
-): { solutions: Solution[]; stats: BacktrackingStats } {
+    maxSolutions: number = 1,
+    captureTrace: boolean = false
+): { solutions: Solution[]; stats: BacktrackingStats; trace?: SearchTraceNode[] } {
     const solutions: Solution[] = [];
     const stats: BacktrackingStats = { nodesExplored: 0, backtracks: 0 };
+    const trace: SearchTraceNode[] = captureTrace
+        ? [{ id: 0, parentId: null, depth: 0, status: 'root' }]
+        : [];
+    const nodeMap = new Map<number, SearchTraceNode>();
+    if (captureTrace) {
+        nodeMap.set(0, trace[0]);
+    }
+    let nextNodeId = 1;
+    let solutionFound = false;
+
+    interface StackEntry {
+        nodeId: number;
+        letter: string;
+        digit: number;
+        depth: number;
+        domainSize: number;
+    }
+    const currentStack: StackEntry[] = [];
 
     const assignment: DigitMapping = {};
     const assignedIndices = new Set<number>();
 
-    function backtrack(currentVars: CSPVariable[]): boolean {
+    function recordSolutionChain(): void {
+        let lastRecordedId = 0;
+        for (const entry of currentStack) {
+            if (entry.nodeId !== -1) {
+                const existing = nodeMap.get(entry.nodeId);
+                if (existing && existing.status !== 'root') {
+                    existing.status = 'solution';
+                }
+                lastRecordedId = entry.nodeId;
+            } else {
+                const newId = nextNodeId++;
+                const node: SearchTraceNode = {
+                    id: newId,
+                    parentId: lastRecordedId,
+                    depth: entry.depth,
+                    letter: entry.letter,
+                    digit: entry.digit,
+                    status: 'solution',
+                    domainSize: entry.domainSize,
+                };
+                trace.push(node);
+                nodeMap.set(newId, node);
+                lastRecordedId = newId;
+            }
+        }
+    }
+
+    function backtrack(currentVars: CSPVariable[], parentNodeId: number, depth: number): boolean {
         stats.nodesExplored++;
 
         // If all variables are assigned, check the final solution
@@ -49,6 +99,10 @@ export function solveBacktracking(
                 const mapping = { ...assignment };
                 const substituted = formatSubstitution(puzzle, mapping);
                 solutions.push({ mapping, substituted });
+                if (captureTrace && !solutionFound) {
+                    solutionFound = true;
+                    recordSolutionChain();
+                }
                 return solutions.length >= maxSolutions;
             }
             return false;
@@ -68,7 +122,35 @@ export function solveBacktracking(
             assignedIndices
         );
 
+        let anyBranchSucceeded = false;
+
         for (const value of orderedValues) {
+            let currentNodeId = -1;
+            if (captureTrace && trace.length < MAX_TRACE_NODES) {
+                currentNodeId = nextNodeId++;
+                const node: SearchTraceNode = {
+                    id: currentNodeId,
+                    parentId: parentNodeId >= 0 ? parentNodeId : 0,
+                    depth,
+                    letter: variable.letter,
+                    digit: value,
+                    status: 'explored',
+                    domainSize: variable.domain.length,
+                };
+                trace.push(node);
+                nodeMap.set(currentNodeId, node);
+            }
+
+            if (captureTrace) {
+                currentStack.push({
+                    nodeId: currentNodeId,
+                    letter: variable.letter,
+                    digit: value,
+                    depth,
+                    domainSize: variable.domain.length,
+                });
+            }
+
             // Assign variable
             assignment[variable.letter] = value;
             assignedIndices.add(varIndex);
@@ -78,20 +160,46 @@ export function solveBacktracking(
 
             // Constraint propagation: partial column arithmetic check
             if (reducedVars !== null && partialCheck(puzzle, assignment)) {
-                if (backtrack(reducedVars)) return true;
+                const solCountBefore = solutions.length;
+                const stop = backtrack(reducedVars, currentNodeId, depth + 1);
+                if (solutions.length > solCountBefore) {
+                    anyBranchSucceeded = true;
+                } else if (currentNodeId !== -1) {
+                    const node = nodeMap.get(currentNodeId);
+                    if (node && node.status === 'explored') {
+                        node.status = 'backtracked';
+                    }
+                }
+                if (stop) {
+                    if (captureTrace) currentStack.pop();
+                    return true;
+                }
+            } else if (currentNodeId !== -1) {
+                const node = nodeMap.get(currentNodeId);
+                if (node && node.status === 'explored') {
+                    node.status = 'pruned';
+                }
             }
 
             // Undo assignment (backtrack)
+            if (captureTrace) currentStack.pop();
             delete assignment[variable.letter];
             assignedIndices.delete(varIndex);
             stats.backtracks++;
         }
 
+        if (captureTrace && !anyBranchSucceeded && parentNodeId > 0) {
+            const parentNode = nodeMap.get(parentNodeId);
+            if (parentNode && parentNode.status === 'explored') {
+                parentNode.status = 'backtracked';
+            }
+        }
+
         return false;
     }
 
-    backtrack(variables);
-    return { solutions, stats };
+    backtrack(variables, 0, 1);
+    return captureTrace ? { solutions, stats, trace } : { solutions, stats };
 }
 
 /**

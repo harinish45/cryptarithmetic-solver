@@ -9,6 +9,13 @@ export default defineConfig({
     build: {
         outDir: path.join(__dirname, 'dist/renderer'),
         emptyOutDir: true,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    three: ['three'],
+                },
+            },
+        },
     },
     resolve: {
         alias: {

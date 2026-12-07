@@ -7,6 +7,7 @@ import {
     CSPVariable,
     Solution,
     SolveStep,
+    SearchTraceNode,
 } from '@cryptarithmetic/shared';
 import { solveHybrid } from './hybrid';
 
@@ -16,8 +17,9 @@ import { solveHybrid } from './hybrid';
 export function solveWithSteps(
     puzzle: PuzzleAST,
     variables: CSPVariable[],
-    maxSolutions: number = 1
-): { solutions: Solution[]; steps: SolveStep[]; stats: { nodesExplored: number; backtracks: number } } {
+    maxSolutions: number = 1,
+    captureTrace: boolean = false
+): { solutions: Solution[]; steps: SolveStep[]; stats: { nodesExplored: number; backtracks: number }; trace?: SearchTraceNode[] } {
     const steps: SolveStep[] = [];
     let stepNumber = 1;
 
@@ -101,7 +103,7 @@ export function solveWithSteps(
             'Using AC-3 domain reduction followed by backtracking with forward checking and MRV/LCV heuristics, we systematically find valid assignments.',
     });
 
-    const result = solveHybrid(puzzle, variables, maxSolutions);
+    const result = solveHybrid(puzzle, variables, maxSolutions, captureTrace);
 
     if (result.solutions.length > 0) {
         const solution = result.solutions[0];
@@ -149,5 +151,6 @@ export function solveWithSteps(
             nodesExplored: result.stats.nodesExplored,
             backtracks: result.stats.backtracks,
         },
+        ...(captureTrace ? { trace: result.trace } : {}),
     };
 }

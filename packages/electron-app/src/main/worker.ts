@@ -8,7 +8,7 @@ import { solvePuzzle } from '@cryptarithmetic/solver-core';
 const { expression, algorithm, maxSolutions } = workerData;
 
 try {
-    const result = solvePuzzle(expression, algorithm, maxSolutions);
+    const result = solvePuzzle(expression, algorithm, maxSolutions, true, true);
     parentPort?.postMessage({ type: 'result', data: result });
 } catch (error) {
     parentPort?.postMessage({

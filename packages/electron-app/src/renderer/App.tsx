@@ -12,6 +12,8 @@ import { SolutionDisplay } from './components/SolutionDisplay';
 import { PerformanceStats } from './components/PerformanceStats';
 import { ExportButton } from './components/ExportButton';
 import { StepByStepExplanation } from './components/StepByStepExplanation';
+import { SearchTree3D } from './components/SearchTree3D';
+import { AgentChat } from './components/AgentChat';
 import { solvePuzzle as solvePuzzleDirect } from '@cryptarithmetic/solver-core';
 import puzzlesData from '../data/puzzle-library.json';
 
@@ -43,6 +45,7 @@ export function App() {
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [showSteps, setShowSteps] = useState(true);
+    const [showAssistant, setShowAssistant] = useState(false);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
     // Load history and stats from localStorage on mount
@@ -121,79 +124,54 @@ export function App() {
         setError(null);
 
         try {
-            // Try IPC (Electron) first, fall back to direct for dev/web
+            let res: SolverResult;
             if (window.solverAPI) {
-                const res = await window.solverAPI.solvePuzzle({
+                res = await window.solverAPI.solvePuzzle({
                     expression: expression.trim(),
                     algorithm,
                     maxSolutions,
                 });
-                setResult(res);
-                if (!res.success) {
-                    setError(res.error || 'No solution found for this puzzle.');
-                }
-
-                setAppStats(prev => ({
-                    totalSolved: prev.totalSolved + (res.success ? 1 : 0),
-                    totalTimeMs: prev.totalTimeMs + res.stats.solveTimeMs,
-                    puzzlesAttempted: prev.puzzlesAttempted + 1,
-                }));
-
-                setHistory(prev => [{
-                    expression: expression.trim(),
-                    timestamp: Date.now(),
-                    success: res.success,
-                }, ...prev.slice(0, 49)]);
-            } else {
-                if (import.meta.env.PROD) {
+            } else if (import.meta.env.PROD) {
+                try {
                     const response = await fetch('/api/solve', {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json'
+                            'Content-Type': 'application/json',
                         },
                         body: JSON.stringify({
                             expression: expression.trim(),
                             algorithm,
-                            maxSolutions
-                        })
+                            maxSolutions,
+                        }),
                     });
-                    const res = await response.json();
-                    setResult(res);
-                    if (!res.success) {
-                        setError(res.error || 'No solution found for this puzzle.');
+                    if (!response.ok) {
+                        throw new Error(`API returned ${response.status}`);
                     }
-
-                    setAppStats(prev => ({
-                        totalSolved: prev.totalSolved + (res.success ? 1 : 0),
-                        totalTimeMs: prev.totalTimeMs + res.stats.solveTimeMs,
-                        puzzlesAttempted: prev.puzzlesAttempted + 1,
-                    }));
-
-                    setHistory(prev => [{
-                        expression: expression.trim(),
-                        timestamp: Date.now(),
-                        success: res.success,
-                    }, ...prev.slice(0, 49)]);
-                } else {
-                    const res = solvePuzzleDirect(expression.trim(), algorithm, maxSolutions, true);
-                    setResult(res);
-                    if (!res.success) {
-                        setError(res.error || 'No solution found for this puzzle.');
-                    }
-
-                    setAppStats(prev => ({
-                        totalSolved: prev.totalSolved + (res.success ? 1 : 0),
-                        totalTimeMs: prev.totalTimeMs + res.stats.solveTimeMs,
-                        puzzlesAttempted: prev.puzzlesAttempted + 1,
-                    }));
-
-                    setHistory(prev => [{
-                        expression: expression.trim(),
-                        timestamp: Date.now(),
-                        success: res.success,
-                    }, ...prev.slice(0, 49)]);
+                    res = await response.json();
+                } catch {
+                    // Graceful local CSP fallback when serverless endpoint is unreachable
+                    res = solvePuzzleDirect(expression.trim(), algorithm, maxSolutions, true, true);
                 }
+            } else {
+                res = solvePuzzleDirect(expression.trim(), algorithm, maxSolutions, true, true);
             }
+
+            setResult(res);
+            if (!res.success) {
+                setError(res.error || 'No solution found for this puzzle.');
+            }
+
+            setAppStats(prev => ({
+                totalSolved: prev.totalSolved + (res.success ? 1 : 0),
+                totalTimeMs: prev.totalTimeMs + res.stats.solveTimeMs,
+                puzzlesAttempted: prev.puzzlesAttempted + 1,
+            }));
+
+            setHistory(prev => [{
+                expression: expression.trim(),
+                timestamp: Date.now(),
+                success: res.success,
+            }, ...prev.slice(0, 49)]);
         } catch (err) {
             const errorMsg = err instanceof Error ? err.message : String(err);
             setError(`An unexpected error occurred: ${errorMsg}`);
@@ -305,6 +283,17 @@ export function App() {
                 </div>
                 <div className="header-right">
                     <button
+                        type="button"
+                        className={`assistant-toggle-btn ${showAssistant ? 'active' : ''}`}
+                        onClick={() => setShowAssistant((prev) => !prev)}
+                        title="Open CSP AI Assistant"
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                        CSP Assistant
+                    </button>
+                    <button
                         className="theme-toggle-btn"
                         onClick={handleThemeToggle}
                         title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -340,7 +329,7 @@ export function App() {
                             expression={expression}
                             onChange={setExpression}
                             onSolve={handleSolve}
-                            inputRef={inputRef}
+                            ref={inputRef}
                         />
 
                         {error && (
@@ -403,6 +392,13 @@ export function App() {
                             <span>to solve instantly</span>
                         </div>
                     </div>
+
+                    <SearchTree3D
+                        expression={expression}
+                        result={result}
+                        solving={solving}
+                        theme={theme}
+                    />
                 </main>
 
                 {/* Right: Results */}
@@ -529,6 +525,18 @@ export function App() {
                     </div>
                 </aside>
             </div>
+
+            {showAssistant && (
+                <AgentChat
+                    currentPuzzle={expression}
+                    onApplyPuzzle={(expr) => {
+                        setExpression(expr);
+                        setResult(null);
+                        setError(null);
+                    }}
+                    onClose={() => setShowAssistant(false)}
+                />
+            )}
         </div>
     );
 }

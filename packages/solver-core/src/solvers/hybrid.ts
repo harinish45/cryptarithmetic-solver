@@ -6,6 +6,7 @@ import {
     PuzzleAST,
     CSPVariable,
     Solution,
+    SearchTraceNode,
 } from '@cryptarithmetic/shared';
 import { ac3 } from './ac3';
 import { solveBacktracking } from './backtracking';
@@ -25,8 +26,9 @@ interface HybridStats {
 export function solveHybrid(
     puzzle: PuzzleAST,
     variables: CSPVariable[],
-    maxSolutions: number = 1
-): { solutions: Solution[]; stats: HybridStats } {
+    maxSolutions: number = 1,
+    captureTrace: boolean = false
+): { solutions: Solution[]; stats: HybridStats; trace?: SearchTraceNode[] } {
     // Phase 1: AC-3 domain reduction with puzzle constraints
     const reducedVars = ac3(variables, puzzle);
 
@@ -38,6 +40,7 @@ export function solveHybrid(
                 backtracks: 0,
                 domainReduction: 'AC-3 detected inconsistency — no solution possible',
             },
+            ...(captureTrace ? { trace: [{ id: 0, parentId: null, depth: 0, status: 'root' as const }] } : {}),
         };
     }
 
@@ -53,10 +56,11 @@ export function solveHybrid(
     const domainReduction = `AC-3 reduced domains from ${originalTotal} to ${reducedTotal} total values (${Math.round(((originalTotal - reducedTotal) / originalTotal) * 100)}% reduction)`;
 
     // Phase 2: Backtracking on reduced domains
-    const { solutions, stats: btStats } = solveBacktracking(
+    const { solutions, stats: btStats, trace } = solveBacktracking(
         puzzle,
         reducedVars,
-        maxSolutions
+        maxSolutions,
+        captureTrace
     );
 
     return {
@@ -66,5 +70,6 @@ export function solveHybrid(
             backtracks: btStats.backtracks,
             domainReduction,
         },
+        ...(captureTrace ? { trace } : {}),
     };
 }

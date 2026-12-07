@@ -1,27 +1,46 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { solvePuzzle } from '@cryptarithmetic/solver-core';
 
-type Message = { role: 'user' | 'agent' | 'system', content: string };
+type Message = { role: 'user' | 'agent' | 'system'; content: string; mode?: string };
 
-export function AgentChat({ onClose }: { onClose: () => void }) {
+interface AgentChatProps {
+    currentPuzzle: string;
+    onApplyPuzzle?: (expression: string) => void;
+    onClose: () => void;
+}
+
+export function AgentChat({ currentPuzzle, onApplyPuzzle, onClose }: AgentChatProps) {
     const [messages, setMessages] = useState<Message[]>([
-        { role: 'agent', content: 'Hi there! I am your Cryptarithmetic Puzzle Assistant. How can I help you today?' }
+        {
+            role: 'agent',
+            content: `Hi! I'm your Cryptarithmetic CSP Assistant.\nActive puzzle: ${currentPuzzle}\nAsk for a hint, validation, solution, or a new puzzle — works locally without any API key, or add a Gemini key (BYOK) via 🔑.`,
+            mode: 'local-csp',
+        },
     ]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showKeyInput, setShowKeyInput] = useState(false);
+    const [apiKey, setApiKey] = useState(() => sessionStorage.getItem('crypt-gemini-byok') || '');
+    const [sessionId] = useState(() => `web-${Math.random().toString(36).slice(2, 10)}`);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
     useEffect(() => {
-        scrollToBottom();
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    const handleSend = async () => {
-        if (!input.trim() || loading) return;
+    const handleSaveKey = (val: string) => {
+        setApiKey(val);
+        if (val.trim()) {
+            sessionStorage.setItem('crypt-gemini-byok', val.trim());
+        } else {
+            sessionStorage.removeItem('crypt-gemini-byok');
+        }
+    };
 
-        const userMessage: Message = { role: 'user', content: input.trim() };
+    const sendPrompt = async (promptText: string) => {
+        if (!promptText.trim() || loading) return;
+
+        const userMessage: Message = { role: 'user', content: promptText.trim() };
         const newMessages = [...messages, userMessage];
         setMessages(newMessages);
         setInput('');
@@ -30,58 +49,130 @@ export function AgentChat({ onClose }: { onClose: () => void }) {
         try {
             const res = await fetch('/api/agent', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: newMessages })
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(apiKey.trim() ? { 'x-gemini-api-key': apiKey.trim() } : {}),
+                },
+                body: JSON.stringify({
+                    messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
+                    sessionId,
+                    currentPuzzle,
+                    ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+                }),
             });
 
-            const data = await res.json();
-
-            if (data.error) {
-                setMessages(prev => [...prev, { role: 'system', content: `Error: ${data.error}` }]);
-            } else {
-                // Handle ADK response format (adjust depending on ADK output structure, usually `data.text` or `data.content`)
-                setMessages(prev => [...prev, { role: 'agent', content: data.text || data.content || "I computed a response but couldn't format it." }]);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
             }
-        } catch (error: any) {
-            setMessages(prev => [...prev, { role: 'system', content: `Network Error: ${error.message}` }]);
+
+            const data = await res.json();
+            if (data.error) {
+                setMessages((prev) => [...prev, { role: 'system', content: `Error: ${data.error}` }]);
+            } else {
+                setMessages((prev) => [
+                    ...prev,
+                    {
+                        role: 'agent',
+                        content: data.text || data.content || 'Computed response.',
+                        mode: data.mode,
+                    },
+                ]);
+                if (data.suggestedPuzzle && onApplyPuzzle) {
+                    onApplyPuzzle(data.suggestedPuzzle);
+                }
+            }
+        } catch {
+            // Offline / pure client fallback using bundled solver-core
+            const localRes = solvePuzzle(currentPuzzle, 'hybrid', 1, true, false);
+            const fallbackText = localRes.success && localRes.solutions[0]
+                ? `Local browser CSP solver for ${currentPuzzle}:\n• Substituted: ${localRes.solutions[0].substituted}\n• Nodes explored: ${localRes.stats.nodesExplored}, Backtracks: ${localRes.stats.backtracks}`
+                : `Could not solve "${currentPuzzle}": ${localRes.error || 'No valid assignment found.'}`;
+            setMessages((prev) => [...prev, { role: 'agent', content: fallbackText, mode: 'browser-csp' }]);
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="agent-chat-overlay" style={styles.overlay}>
-            <div className="agent-chat-container" style={styles.container}>
-                <div style={styles.header}>
-                    <h3 style={{ margin: 0 }}>✨ AI Assistant</h3>
-                    <button onClick={onClose} style={styles.closeBtn}>✕</button>
+        <div className="agent-chat-overlay" role="dialog" aria-label="AI CSP Assistant">
+            <div className="agent-chat-container">
+                <div className="agent-chat-header">
+                    <div className="agent-chat-title">
+                        <span>CSP Assistant</span>
+                        <span className="agent-mode-pill">
+                            {apiKey.trim() ? 'Gemini BYOK' : 'Local CSP'}
+                        </span>
+                    </div>
+                    <div className="agent-header-actions">
+                        <button
+                            type="button"
+                            className={`agent-icon-btn ${showKeyInput ? 'active' : ''}`}
+                            onClick={() => setShowKeyInput((v) => !v)}
+                            title="Optional Gemini API Key (BYOK)"
+                        >
+                            🔑
+                        </button>
+                        <button type="button" onClick={onClose} className="agent-icon-btn" aria-label="Close assistant">
+                            ✕
+                        </button>
+                    </div>
                 </div>
 
-                <div style={styles.chatLog}>
+                {showKeyInput && (
+                    <div className="agent-byok-bar">
+                        <input
+                            type="password"
+                            value={apiKey}
+                            onChange={(e) => handleSaveKey(e.target.value)}
+                            placeholder="Optional Gemini API Key (stored in session only)"
+                            className="agent-byok-input"
+                        />
+                    </div>
+                )}
+
+                <div className="agent-quick-chips">
+                    <button type="button" onClick={() => sendPrompt('Give me a hint')}>Hint</button>
+                    <button type="button" onClick={() => sendPrompt(`Solve ${currentPuzzle}`)}>Solve</button>
+                    <button type="button" onClick={() => sendPrompt(`Validate ${currentPuzzle}`)}>Validate</button>
+                    <button type="button" onClick={() => sendPrompt('Generate a medium puzzle')}>New Puzzle</button>
+                </div>
+
+                <div className="agent-chat-log">
                     {messages.map((m, idx) => (
-                        <div key={idx} style={{ ...styles.message, ...(m.role === 'user' ? styles.userMsg : styles.agentMsg) }}>
-                            <strong>{m.role === 'user' ? 'You' : m.role === 'agent' ? 'AI Assistant' : 'System'}: </strong>
-                            <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                        <div
+                            key={idx}
+                            className={`agent-msg ${m.role === 'user' ? 'user' : m.role === 'system' ? 'system' : 'assistant'}`}
+                        >
+                            <div className="agent-msg-sender">
+                                {m.role === 'user' ? 'You' : m.role === 'system' ? 'System' : 'CSP Assistant'}
+                            </div>
+                            <div className="agent-msg-body">{m.content}</div>
                         </div>
                     ))}
                     {loading && (
-                        <div style={{ ...styles.message, ...styles.agentMsg, opacity: 0.7 }}>
-                            <strong>AI Assistant: </strong> Thinking...
+                        <div className="agent-msg assistant loading">
+                            <div className="agent-msg-sender">CSP Assistant</div>
+                            <div className="agent-msg-body">Analyzing constraints…</div>
                         </div>
                     )}
                     <div ref={messagesEndRef} />
                 </div>
 
-                <div style={styles.inputArea}>
+                <div className="agent-input-area">
                     <input
                         type="text"
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                        style={styles.input}
-                        placeholder="Ask me for a hint or to make a puzzle..."
+                        onKeyDown={(e) => e.key === 'Enter' && sendPrompt(input)}
+                        className="agent-input"
+                        placeholder="Ask for a hint, solve, or generate..."
                     />
-                    <button onClick={handleSend} disabled={loading || !input.trim()} style={styles.sendBtn}>
+                    <button
+                        type="button"
+                        onClick={() => sendPrompt(input)}
+                        disabled={loading || !input.trim()}
+                        className="agent-send-btn"
+                    >
                         Send
                     </button>
                 </div>
@@ -89,93 +180,3 @@ export function AgentChat({ onClose }: { onClose: () => void }) {
         </div>
     );
 }
-
-const styles = {
-    overlay: {
-        position: 'fixed' as const,
-        bottom: '20px',
-        right: '20px',
-        zIndex: 1000,
-        display: 'flex',
-        flexDirection: 'column' as const,
-        alignItems: 'flex-end',
-    },
-    container: {
-        width: '380px',
-        height: '500px',
-        backgroundColor: '#1e293b',
-        borderRadius: '12px',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-        display: 'flex',
-        flexDirection: 'column' as const,
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        overflow: 'hidden'
-    },
-    header: {
-        padding: '16px',
-        backgroundColor: '#0f172a',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    closeBtn: {
-        background: 'none',
-        border: 'none',
-        color: '#94a3b8',
-        cursor: 'pointer',
-        fontSize: '1.2rem',
-    },
-    chatLog: {
-        flex: 1,
-        padding: '16px',
-        overflowY: 'auto' as const,
-        display: 'flex',
-        flexDirection: 'column' as const,
-        gap: '12px',
-    },
-    message: {
-        padding: '10px 14px',
-        borderRadius: '8px',
-        fontSize: '0.95rem',
-        lineHeight: 1.4,
-        maxWidth: '85%'
-    },
-    userMsg: {
-        backgroundColor: '#3b82f6',
-        color: '#fff',
-        alignSelf: 'flex-end',
-        borderBottomRightRadius: '0'
-    },
-    agentMsg: {
-        backgroundColor: '#334155',
-        color: '#f8fafc',
-        alignSelf: 'flex-start',
-        borderBottomLeftRadius: '0'
-    },
-    inputArea: {
-        padding: '16px',
-        display: 'flex',
-        gap: '8px',
-        borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-        backgroundColor: '#0f172a'
-    },
-    input: {
-        flex: 1,
-        padding: '10px 12px',
-        borderRadius: '6px',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        backgroundColor: '#1e293b',
-        color: '#f8fafc',
-        outline: 'none'
-    },
-    sendBtn: {
-        padding: '10px 16px',
-        backgroundColor: '#8b5cf6',
-        color: 'white',
-        border: 'none',
-        borderRadius: '6px',
-        cursor: 'pointer',
-        fontWeight: 'bold'
-    }
-};

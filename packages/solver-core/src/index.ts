@@ -7,6 +7,7 @@ import {
     SolverResult,
     Solution,
     SolveStats,
+    SearchTraceNode,
 } from '@cryptarithmetic/shared';
 import { parsePuzzle } from './parser';
 import { buildCSP } from './constraint-builder';
@@ -38,7 +39,8 @@ export function solvePuzzle(
     expression: string,
     algorithm: SolverAlgorithm = 'hybrid',
     maxSolutions: number = 10,
-    includeSteps: boolean = true
+    includeSteps: boolean = true,
+    includeTrace: boolean = false
 ): SolverResult {
     const startTime = performance.now();
 
@@ -50,14 +52,16 @@ export function solvePuzzle(
         let nodesExplored = 0;
         let backtracks = 0;
         let steps = undefined;
+        let trace: SearchTraceNode[] | undefined = undefined;
 
         if (includeSteps && algorithm === 'hybrid') {
             // Use step-by-step solver for educational purposes
-            const result = solveWithSteps(puzzle, csp.variables, maxSolutions);
+            const result = solveWithSteps(puzzle, csp.variables, maxSolutions, includeTrace);
             solutions = result.solutions;
             nodesExplored = result.stats.nodesExplored;
             backtracks = result.stats.backtracks;
             steps = result.steps;
+            trace = result.trace;
         } else {
             switch (algorithm) {
                 case 'brute-force': {
@@ -65,6 +69,10 @@ export function solvePuzzle(
                     solutions = result.solutions;
                     nodesExplored = result.stats.nodesExplored;
                     backtracks = result.stats.backtracks;
+                    if (includeTrace) {
+                        const btTrace = solveBacktracking(puzzle, csp.variables, 1, true);
+                        trace = btTrace.trace;
+                    }
                     break;
                 }
 
@@ -72,11 +80,15 @@ export function solvePuzzle(
                     const reduced = ac3(csp.variables, puzzle);
                     if (reduced === null) {
                         solutions = [];
+                        if (includeTrace) {
+                            trace = [{ id: 0, parentId: null, depth: 0, status: 'root' }];
+                        }
                     } else {
-                        const result = solveBacktracking(puzzle, reduced, maxSolutions);
+                        const result = solveBacktracking(puzzle, reduced, maxSolutions, includeTrace);
                         solutions = result.solutions;
                         nodesExplored = result.stats.nodesExplored;
                         backtracks = result.stats.backtracks;
+                        trace = result.trace;
                     }
                     break;
                 }
@@ -85,19 +97,22 @@ export function solvePuzzle(
                     const result = solveBacktracking(
                         puzzle,
                         csp.variables,
-                        maxSolutions
+                        maxSolutions,
+                        includeTrace
                     );
                     solutions = result.solutions;
                     nodesExplored = result.stats.nodesExplored;
                     backtracks = result.stats.backtracks;
+                    trace = result.trace;
                     break;
                 }
 
                 case 'hybrid': {
-                    const result = solveHybrid(puzzle, csp.variables, maxSolutions);
+                    const result = solveHybrid(puzzle, csp.variables, maxSolutions, includeTrace);
                     solutions = result.solutions;
                     nodesExplored = result.stats.nodesExplored;
                     backtracks = result.stats.backtracks;
+                    trace = result.trace;
                     break;
                 }
 
@@ -121,6 +136,7 @@ export function solvePuzzle(
             solutions,
             stats,
             steps,
+            ...(includeTrace ? { trace } : {}),
         };
     } catch (error) {
         const solveTimeMs = performance.now() - startTime;

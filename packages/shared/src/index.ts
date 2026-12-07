@@ -63,12 +63,27 @@ export interface SolveStep {
     highlight?: string[];
 }
 
+/** Search tree node status for 3D visualization */
+export type SearchNodeStatus = 'root' | 'explored' | 'pruned' | 'backtracked' | 'solution';
+
+/** Node in the backtracking search tree trace */
+export interface SearchTraceNode {
+    id: number;
+    parentId: number | null;
+    depth: number;
+    letter?: string;
+    digit?: number;
+    status: SearchNodeStatus;
+    domainSize?: number;
+}
+
 /** Full result of a solve operation */
 export interface SolverResult {
     success: boolean;
     solutions: Solution[];
     stats: SolveStats;
     steps?: SolveStep[];
+    trace?: SearchTraceNode[];
     error?: string;
 }
 

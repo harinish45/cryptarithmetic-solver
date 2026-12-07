@@ -314,4 +314,13 @@ describe('edge cases and heuristics', () => {
             expect(result.solutions[0].substituted).toBe('9567 + 1085 = 10652');
         }
     });
+
+    test('captures search tree trace when includeTrace is true', () => {
+        const result = solvePuzzle('SEND + MORE = MONEY', 'hybrid', 1, true, true);
+        expect(result.success).toBe(true);
+        expect(result.trace).toBeDefined();
+        expect(result.trace!.length).toBeGreaterThan(1);
+        expect(result.trace![0].status).toBe('root');
+        expect(result.trace!.some((n) => n.status === 'solution')).toBe(true);
+    });
 });

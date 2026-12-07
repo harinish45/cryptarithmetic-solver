@@ -32,6 +32,14 @@
         "knownSolutionCount": 1
     },
     {
+        "id": "classic-05",
+        "title": "FORTY + TEN + TEN = SIXTY",
+        "expression": "FORTY + TEN + TEN = SIXTY",
+        "difficulty": "hard",
+        "category": "Classic",
+        "knownSolutionCount": 1
+    },
+    {
         "id": "easy-01",
         "title": "A + B = C",
         "expression": "A + B = C",
@@ -49,8 +57,8 @@
     },
     {
         "id": "easy-03",
-        "title": "NO + GUN = HUNT",
-        "expression": "NO + GUN = HUNT",
+        "title": "ONE + ONE = TWO",
+        "expression": "ONE + ONE = TWO",
         "difficulty": "easy",
         "category": "Simple",
         "knownSolutionCount": null
@@ -59,6 +67,14 @@
         "id": "easy-04",
         "title": "NO + NO = BIG",
         "expression": "NO + NO = BIG",
+        "difficulty": "easy",
+        "category": "Simple",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "easy-05",
+        "title": "SUN + FUN = SWIM",
+        "expression": "SUN + FUN = SWIM",
         "difficulty": "easy",
         "category": "Simple",
         "knownSolutionCount": null
@@ -81,9 +97,9 @@
     },
     {
         "id": "medium-03",
-        "title": "GREEN + ORANGE = COLORS",
-        "expression": "GREEN + ORANGE = COLORS",
-        "difficulty": "hard",
+        "title": "ODD + ODD = EVEN",
+        "expression": "ODD + ODD = EVEN",
+        "difficulty": "medium",
         "category": "Words",
         "knownSolutionCount": null
     },
@@ -99,6 +115,22 @@
         "id": "medium-05",
         "title": "WRONG + WRONG = RIGHT",
         "expression": "WRONG + WRONG = RIGHT",
+        "difficulty": "medium",
+        "category": "Words",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "medium-06",
+        "title": "TWO + TWO = FOUR",
+        "expression": "TWO + TWO = FOUR",
+        "difficulty": "medium",
+        "category": "Words",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "medium-07",
+        "title": "USA + USSR = PEACE",
+        "expression": "USA + USSR = PEACE",
         "difficulty": "medium",
         "category": "Words",
         "knownSolutionCount": null
@@ -121,40 +153,40 @@
     },
     {
         "id": "multi-03",
-        "title": "HE + HE = SHE",
-        "expression": "HE + HE = SHE",
-        "difficulty": "easy",
+        "title": "TEN + TEN + FORTY = SIXTY",
+        "expression": "TEN + TEN + FORTY = SIXTY",
+        "difficulty": "hard",
         "category": "Multi-operand",
-        "knownSolutionCount": null
-    },
-    {
-        "id": "medium-06",
-        "title": "TWO + TWO = FOUR",
-        "expression": "TWO + TWO = FOUR",
-        "difficulty": "medium",
-        "category": "Words",
-        "knownSolutionCount": null
-    },
-    {
-        "id": "medium-07",
-        "title": "USA + USSR = PEACE",
-        "expression": "USA + USSR = PEACE",
-        "difficulty": "medium",
-        "category": "Words",
-        "knownSolutionCount": null
-    },
-    {
-        "id": "easy-05",
-        "title": "SUN + FUN = SWIM",
-        "expression": "SUN + FUN = SWIM",
-        "difficulty": "easy",
-        "category": "Simple",
-        "knownSolutionCount": null
+        "knownSolutionCount": 1
     },
     {
         "id": "hard-01",
         "title": "MATH + MATH = CRAZY",
         "expression": "MATH + MATH = CRAZY",
+        "difficulty": "hard",
+        "category": "Words",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "hard-02",
+        "title": "POTATO + TOMATO = PUMPKIN",
+        "expression": "POTATO + TOMATO = PUMPKIN",
+        "difficulty": "hard",
+        "category": "Words",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "hard-03",
+        "title": "FIFTY + STATES = AMERICA",
+        "expression": "FIFTY + STATES = AMERICA",
+        "difficulty": "hard",
+        "category": "Words",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "hard-04",
+        "title": "POINT + ZERO = ENERGY",
+        "expression": "POINT + ZERO = ENERGY",
         "difficulty": "hard",
         "category": "Words",
         "knownSolutionCount": null
@@ -177,17 +209,17 @@
     },
     {
         "id": "mult-03",
-        "title": "SIX * SEVEN = FORTY2",
-        "expression": "SIX * SEVEN = FORTY2",
-        "difficulty": "hard",
+        "title": "XY * Z = WXY",
+        "expression": "XY * Z = WXY",
+        "difficulty": "medium",
         "category": "Multiplication",
-        "knownSolutionCount": 1
+        "knownSolutionCount": null
     },
     {
         "id": "mult-04",
-        "title": "APPLE * PEAR = FRUIT",
-        "expression": "APPLE * PEAR = FRUIT",
-        "difficulty": "hard",
+        "title": "AB * CD = EFGH",
+        "expression": "AB * CD = EFGH",
+        "difficulty": "medium",
         "category": "Multiplication",
         "knownSolutionCount": null
     },
@@ -216,23 +248,39 @@
         "knownSolutionCount": null
     },
     {
+        "id": "sub-04",
+        "title": "MONEY - MORE = SEND",
+        "expression": "MONEY - MORE = SEND",
+        "difficulty": "hard",
+        "category": "Subtraction",
+        "knownSolutionCount": 1
+    },
+    {
         "id": "div-01",
-        "title": "ABC / A = BC",
-        "expression": "ABC / A = BC",
+        "title": "AB / C = D",
+        "expression": "AB / C = D",
         "difficulty": "easy",
         "category": "Division",
         "knownSolutionCount": null
     },
     {
         "id": "div-02",
-        "title": "XXY / X = YZ",
-        "expression": "XXY / X = YZ",
+        "title": "ABC / D = EF",
+        "expression": "ABC / D = EF",
         "difficulty": "medium",
         "category": "Division",
         "knownSolutionCount": null
     },
     {
-        "id": "hard-02",
+        "id": "div-03",
+        "title": "AABB / CC = DD",
+        "expression": "AABB / CC = DD",
+        "difficulty": "medium",
+        "category": "Division",
+        "knownSolutionCount": null
+    },
+    {
+        "id": "animals-01",
         "title": "CAT + DOG = PET",
         "expression": "CAT + DOG = PET",
         "difficulty": "easy",
@@ -240,59 +288,35 @@
         "knownSolutionCount": null
     },
     {
-        "id": "hard-03",
-        "title": "RED + BLUE = PURPLE",
-        "expression": "RED + BLUE = PURPLE",
-        "difficulty": "medium",
-        "category": "Colors",
-        "knownSolutionCount": null
-    },
-    {
         "id": "fun-01",
-        "title": "YES + NO = MAYBE",
-        "expression": "YES + NO = MAYBE",
+        "title": "LET + IT = SNOW",
+        "expression": "LET + IT = SNOW",
         "difficulty": "medium",
         "category": "Fun",
         "knownSolutionCount": null
     },
     {
         "id": "fun-02",
-        "title": "TOP + BOTTOM = WHOLE",
-        "expression": "TOP + BOTTOM = WHOLE",
-        "difficulty": "hard",
+        "title": "SO + MANY = MORE",
+        "expression": "SO + MANY = MORE",
+        "difficulty": "medium",
         "category": "Fun",
         "knownSolutionCount": null
     },
     {
         "id": "fun-03",
-        "title": "EARTH + MARS = PLANETS",
-        "expression": "EARTH + MARS = PLANETS",
+        "title": "RING + BELL = CHIME",
+        "expression": "RING + BELL = CHIME",
         "difficulty": "hard",
-        "category": "Space",
+        "category": "Fun",
         "knownSolutionCount": null
     },
     {
-        "id": "fun-04",
-        "title": "ONE + TWO = THREE",
-        "expression": "ONE + TWO = THREE",
+        "id": "num-01",
+        "title": "FOUR + FIVE = NINE",
+        "expression": "FOUR + FIVE = NINE",
         "difficulty": "medium",
         "category": "Numbers",
-        "knownSolutionCount": null
-    },
-    {
-        "id": "fun-05",
-        "title": "CODE + HACK = PROGRAM",
-        "expression": "CODE + HACK = PROGRAM",
-        "difficulty": "hard",
-        "category": "Tech",
-        "knownSolutionCount": null
-    },
-    {
-        "id": "tech-02",
-        "title": "MAC + PC = APPLE",
-        "expression": "MAC + PC = APPLE",
-        "difficulty": "hard",
-        "category": "Tech",
         "knownSolutionCount": null
     }
 ]

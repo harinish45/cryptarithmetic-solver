@@ -44,7 +44,7 @@ function createWindow(): void {
 
 // ── IPC Handlers ─────────────────────────────────────────────
 
-ipcMain.handle('solve-puzzle', async (_event, request) => {
+ipcMain.handle('solve-puzzle', async (_event: unknown, request: { expression: string; algorithm: string; maxSolutions: number }) => {
     return new Promise((resolve) => {
         const worker = new Worker(path.join(__dirname, 'worker.js'), {
             workerData: request,
@@ -74,7 +74,7 @@ ipcMain.handle('solve-puzzle', async (_event, request) => {
     });
 });
 
-ipcMain.handle('export-solution', async (_event, { data, format, filename }) => {
+ipcMain.handle('export-solution', async (_event: unknown, { data, format, filename }: { data: string; format: string; filename?: string }) => {
     const result = await dialog.showSaveDialog(mainWindow!, {
         defaultPath: filename || `solution.${format}`,
         filters: [

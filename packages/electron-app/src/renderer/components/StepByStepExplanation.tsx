@@ -52,12 +52,12 @@ const actionIcons: Record<string, JSX.Element> = {
 };
 
 const actionColors: Record<string, string> = {
-    deduction: 'var(--color-primary)',
-    constraint: 'var(--color-warning)',
-    assignment: 'var(--color-success)',
-    backtrack: 'var(--color-error)',
-    verification: 'var(--color-info)',
-    conclusion: 'var(--color-success)',
+    deduction: 'var(--accent)',
+    constraint: 'var(--warning)',
+    assignment: 'var(--success)',
+    backtrack: 'var(--error)',
+    verification: 'var(--info)',
+    conclusion: 'var(--success)',
 };
 
 export function StepByStepExplanation({ steps }: StepByStepExplanationProps) {
